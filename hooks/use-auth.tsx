@@ -33,27 +33,16 @@ function useAuth(): UseAuthReturn {
             setLoginData(stored);
 
             if (stored?.accessToken) {
-                // Try to load user profile
-                try {
-                    // const profileData = await unitOfWork.authenticationService.getProfile();
-                    // setProfile(profileData);
-                    // if (profileData) {
-                    //     setUser({
-                    //         email: profileData.email,
-                    //         userId: profileData.userId,
-                    //         name: profileData.name,
-                    //         preferences: profileData.preferences,
-                    //     });
-                    // }
-                } catch (error) {
-                    console.error('Failed to load profile:', error);
-                    // Try to load user info instead
-                    try {
-                        // const userData = await unitOfWork.userService.getCurrentUser();
-                        // setUser(userData);
-                    } catch (userError) {
-                        console.error('Failed to load user:', userError);
-                    }
+                // Populate user từ userInfo đã lưu trong storage khi login
+                if (stored.userInfo) {
+                    setUser({
+                        userId: stored.userInfo.userId,
+                        email: stored.userInfo.email || '',
+                        name: stored.userInfo.name,
+                        picture: stored.userInfo.picture,
+                        roles: stored.userInfo.roles,
+                        preferences: stored.userInfo.preferences,
+                    });
                 }
             }
         } catch (error) {

@@ -12,8 +12,12 @@ export interface UserInfo {
   id: string;
   idpUserId: string;
   name: string;
+  nickname: string | null;
   email: string | null;
+  phone: string | null;
+  gender: string | null;
   picture: string | null;
+  membershipLevel: string | null;
   roles: string[];
   preferences: Record<string, unknown>;
   createdAt: string; // ISO date string
@@ -31,7 +35,7 @@ export default function GeneralProfilePage() {
 
         if (response) {
           console.log(response);
-          setUserInfo(response.data);
+          setUserInfo(response.data as UserInfo);
         }
       } catch (error) {
         console.log(error);
@@ -56,7 +60,7 @@ export default function GeneralProfilePage() {
           <input
             type="text"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition"
-            value={userInfo?.name}
+            defaultValue={userInfo?.name || ''}
           />
         </div>
         <div className="space-y-2">
@@ -66,39 +70,43 @@ export default function GeneralProfilePage() {
           <input
             type="text"
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition"
-            value={userInfo?.name}
+            defaultValue={userInfo?.nickname || userInfo?.name || ''}
           />
         </div>
-        {/* <div className="space-y-2">
+        <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">Email</label>
           <input
             type="email"
-            defaultValue="zen@example.com"
+            value={userInfo?.email || ''}
             disabled
             className="w-full px-4 py-2 border border-gray-200 bg-gray-50 text-gray-500 rounded-lg cursor-not-allowed"
           />
           <p className="text-xs text-gray-400">
             Liên hệ CSKH để thay đổi email
           </p>
-        </div> */}
-        {/* <div className="space-y-2">
+        </div>
+        <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">
             Số điện thoại
           </label>
           <input
             type="tel"
-            defaultValue="0909 123 456"
+            defaultValue={userInfo?.phone || ''}
             className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition"
           />
-        </div> */}
-        {/* <div className="space-y-2">
+        </div>
+        <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">Giới tính</label>
-          <select className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition bg-white">
-            <option>Nam</option>
-            <option>Nữ</option>
-            <option>Khác</option>
+          <select 
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-900 focus:border-transparent outline-none transition bg-white"
+            defaultValue={userInfo?.gender || ''}
+          >
+            <option value="">Chọn giới tính</option>
+            <option value="MALE">Nam</option>
+            <option value="FEMALE">Nữ</option>
+            <option value="OTHER">Khác</option>
           </select>
-        </div> */}
+        </div>
       </div>
 
       <div className="mt-8 flex justify-end space-x-4">

@@ -44,9 +44,16 @@ const OAuthCallbackContent = () => {
                 // 3. Exchange code for tokens qua NestJS backend
                 setMessage("Đang xác thực với server...");
 
-                // const newCode = code + "X";
+                // Lấy PKCE code_verifier và state từ sessionStorage
+                const codeVerifier = sessionStorage.getItem("pkce_code_verifier") || undefined;
+                const savedState = sessionStorage.getItem("oauth_state") || undefined;
 
-                const loginData = await unitOfWork.authenticationService.userLoginOauth(code);
+                // Xóa khỏi sessionStorage để bảo mật
+                sessionStorage.removeItem("pkce_code_verifier");
+                sessionStorage.removeItem("oauth_state");
+                sessionStorage.removeItem("oauth_nonce");
+
+                const loginData = await unitOfWork.authenticationService.userLoginOauth(code, savedState, codeVerifier);
                 console.log("✅ Login data:", loginData);
 
                 if (!loginData || !loginData.accessToken) {

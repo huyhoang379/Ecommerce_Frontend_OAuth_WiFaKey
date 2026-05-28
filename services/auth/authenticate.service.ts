@@ -9,18 +9,17 @@ import { BaseService } from "../base.service";
 import axios from "axios";
 
 export interface IAuthenticationService {
-  userLoginOauth(code: string): Promise<ILoginData | null>;
+  userLoginOauth(code: string, state?: string, codeVerifier?: string): Promise<ILoginData | null>;
   // getProfile(): Promise<IProfileData>;
   refreshToken(refreshToken: string): Promise<IRefreshResponse | null>;
   logout(): Promise<ILogoutResponse>;
   userLogout(): Promise<void>;
-  initiateOAuthLogin(): void;
+  initiateOAuthLogin(): Promise<void>;
 }
 
 export class AuthenticationService
   extends BaseService
-  implements IAuthenticationService
-{
+  implements IAuthenticationService {
   public constructor() {
     super("auth");
   }
@@ -28,7 +27,7 @@ export class AuthenticationService
   /**
    * Initiate OAuth login by redirecting to backend OAuth2 authorize endpoint
    */
-  public initiateOAuthLogin(): void {
+  public async initiateOAuthLogin(): Promise<void> {
     if (typeof window === "undefined") {
       return;
     }
@@ -39,13 +38,13 @@ export class AuthenticationService
     if (!baseUrl) {
       console.error(
         "NEXT_PUBLIC_BASE_URL is not set! Please create .env.local file with:\n" +
-          "NEXT_PUBLIC_BASE_URL=http://localhost:8080\n" +
-          "NEXT_PUBLIC_PREFIX_API=\n" +
-          "NEXT_PUBLIC_OAUTH_CLIENT_ID=95ea7a03-43d6-44d0-86ce-505abe444951"
+        "NEXT_PUBLIC_BASE_URL=http://localhost:8080\n" +
+        "NEXT_PUBLIC_PREFIX_API=\n" +
+        "NEXT_PUBLIC_OAUTH_CLIENT_ID=95ea7a03-43d6-44d0-86ce-505abe444951"
       );
       alert(
         "Configuration error: NEXT_PUBLIC_BASE_URL is not set.\n" +
-          "Please check your .env.local file and ensure it points to the backend server (e.g., http://localhost:8080)"
+        "Please check your .env.local file and ensure it points to the backend server (e.g., http://localhost:8080)"
       );
       return;
     }
@@ -61,7 +60,7 @@ export class AuthenticationService
       );
       alert(
         `Configuration error: NEXT_PUBLIC_BASE_URL must be a valid URL starting with http:// or https://\n` +
-          `Current value: "${backendBaseUrl}"`
+        `Current value: "${backendBaseUrl}"`
       );
       return;
     }
@@ -74,7 +73,7 @@ export class AuthenticationService
       .replace(/^\/|\/$/g, "");
 
     // Build OAuth2 authorize endpoint: /oauth2/authorize
-    const pathSegments = [prefix, "oauth2", "authorize"].filter(Boolean);
+    const pathSegments = [prefix, "oauth", "authorize"].filter(Boolean);
     const path = pathSegments.join("/");
     const authorizeUrl = `${backendBaseUrl}/${path}`;
 
@@ -87,6 +86,18 @@ export class AuthenticationService
     // Generate state for CSRF protection
     const state = this.generateState();
 
+    // Generate nonce for OIDC
+    const nonce = this.generateState();
+
+    // Generate PKCE code_verifier và code_challenge S256 (async)
+    const codeVerifier = this.generateCodeVerifier();
+    const codeChallenge = await this.generateCodeChallengeS256(codeVerifier);
+
+    // Lưu code_verifier, state, nonce vào sessionStorage để dùng khi callback
+    sessionStorage.setItem("pkce_code_verifier", codeVerifier);
+    sessionStorage.setItem("oauth_state", state);
+    sessionStorage.setItem("oauth_nonce", nonce);
+
     // Build query string
     const params = new URLSearchParams({
       client_id: clientId,
@@ -94,10 +105,13 @@ export class AuthenticationService
       scope: scope,
       response_type: responseType,
       state: state,
+      nonce: nonce,
+      code_challenge: codeChallenge,
+      code_challenge_method: "S256",
     });
 
     const fullUrl = `${authorizeUrl}?${params.toString()}`;
-    console.log("Redirecting to OAuth2 authorize endpoint:", fullUrl);
+    console.log("Redirecting to OAuth authorize endpoint:", fullUrl);
     window.location.href = fullUrl;
   }
 
@@ -120,16 +134,47 @@ export class AuthenticationService
   }
 
   /**
+   * Generate PKCE code_verifier (random 32-byte base64url string)
+   */
+  private generateCodeVerifier(): string {
+    const array = new Uint8Array(32);
+    if (typeof window !== "undefined" && window.crypto) {
+      window.crypto.getRandomValues(array);
+    } else {
+      for (let i = 0; i < array.length; i++) {
+        array[i] = Math.floor(Math.random() * 256);
+      }
+    }
+    return btoa(String.fromCharCode(...array))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=/g, "");
+  }
+
+  /**
+   * Generate PKCE code_challenge from code_verifier using SHA-256 (S256)
+   */
+  private async generateCodeChallengeS256(codeVerifier: string): Promise<string> {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(codeVerifier);
+    const digest = await window.crypto.subtle.digest("SHA-256", data);
+    return btoa(String.fromCharCode(...new Uint8Array(digest)))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=/g, "");
+  }
+
+  /**
    * Exchange OAuth code for tokens (alternative flow using demo endpoint)
    */
-  public async userLoginOauth(code: string): Promise<ILoginData | null> {
+  public async userLoginOauth(code: string, state?: string, codeVerifier?: string): Promise<ILoginData | null> {
     try {
       // Gọi trực tiếp với axios, không qua BaseService
       const customBaseUrl =
-        process.env.NEXT_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8000";
+        process.env.NEXT_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
       const response = await axios.post<ILoginData>(
         `${customBaseUrl}/api/auth/login`,
-        { code },
+        { code, state, code_verifier: codeVerifier },
         {
           headers: { "Content-Type": "application/json" },
           withCredentials: true,
@@ -173,7 +218,7 @@ export class AuthenticationService
     try {
       // Gọi trực tiếp với axios, không qua BaseService
       const customBaseUrl =
-        process.env.NEXT_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8000";
+        process.env.NEXT_PUBLIC_AUTH_SERVICE_URL || "http://localhost:8001";
       const response = await axios.post<IRefreshResponse>(
         `${customBaseUrl}/api/auth/refresh`,
         { refresh_token: refreshToken },
@@ -186,19 +231,28 @@ export class AuthenticationService
       console.log("Refresh Data: ", response);
 
       if (response && response.data) {
+        const refreshData = response.data;
+        // Backend trả về { success, accessToken, refreshToken, ... } (camelCase)
+        const newAccessToken = refreshData.accessToken;
+        const newRefreshToken = refreshData.refreshToken;
+
+        if (!newAccessToken) {
+          console.error("Refresh response thiếu accessToken:", refreshData);
+          return null;
+        }
+
         // Update stored tokens
         const currentData = await AuthStorageService.getLoginData();
         if (currentData) {
           const updatedData: ILoginData = {
             ...currentData,
-            accessToken: response.data.data.access_token,
-            refreshToken:
-              response.data.data.refresh_token || currentData.refreshToken,
+            accessToken: newAccessToken,
+            refreshToken: newRefreshToken || currentData.refreshToken,
           };
           await AuthStorageService.setLoginData(updatedData);
           this.clearTokenCache(); // Clear cache to force refresh
         }
-        return response.data;
+        return refreshData;
       }
 
       return null;

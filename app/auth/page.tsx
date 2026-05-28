@@ -36,10 +36,10 @@ const HERO_IMAGE =
 const LoginPage = () => {
   const [isOAuthLoading, setIsOAuthLoading] = useState(false);
 
-  const handleOAuthLogin = () => {
+  const handleOAuthLogin = async () => {
     setIsOAuthLoading(true);
     try {
-      unitOfWork.authenticationService.initiateOAuthLogin();
+      await unitOfWork.authenticationService.initiateOAuthLogin();
     } catch (error) {
       console.error("Failed to initiate OAuth login:", error);
       setIsOAuthLoading(false);

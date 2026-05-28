@@ -56,8 +56,12 @@ export interface UserInfo {
   id: string;
   idpUserId: string;
   name: string;
+  nickname: string | null;
   email: string | null;
+  phone: string | null;
+  gender: string | null;
   picture: string | null;
+  membershipLevel: string | null;
   roles: string[];
   preferences: Record<string, unknown>;
   createdAt: string; // ISO date string

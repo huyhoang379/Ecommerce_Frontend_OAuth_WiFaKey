@@ -29,14 +29,24 @@ export interface IProfileData {
 }
 
 export interface IRefreshTokenResponse {
-    access_token: string;
+    // Backend response dùng camelCase
+    accessToken: string;
+    refreshToken?: string;
+    tokenType?: string;
+    expiresIn?: number;
+    idToken?: string;
+    // Fallback snake_case (nếu có)
+    access_token?: string;
     refresh_token?: string;
-    token_type?: string;
-    expires_in?: number;
 }
 
 export interface IRefreshResponse {
-    data: IRefreshTokenResponse;
+    success: boolean;
+    accessToken: string;
+    refreshToken?: string;
+    tokenType?: string;
+    expiresIn?: number;
+    idToken?: string;
 }
 
 export interface ILogoutResponse {

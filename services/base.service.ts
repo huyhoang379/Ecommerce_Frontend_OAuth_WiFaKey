@@ -209,20 +209,24 @@ export class BaseService {
 
                     console.log("Refresh response", refreshResponse)
 
-                    if (refreshResponse.data?.success && refreshResponse.data.data) {
+                    const refreshData = refreshResponse.data;
+                    // Backend trả về { success, accessToken, refreshToken, ... } (camelCase)
+                    const newAccessToken = refreshData?.accessToken;
+                    const newRefreshToken = refreshData?.refreshToken;
+
+                    if (newAccessToken) {
                         // Update stored tokens
                         const updatedData = {
                             ...loginData,
-                            accessToken: refreshResponse.data.data.access_token,
-                            refreshToken:
-                                refreshResponse.data.data.refresh_token || loginData.refreshToken,
+                            accessToken: newAccessToken,
+                            refreshToken: newRefreshToken || loginData.refreshToken,
                         };
                         await AuthStorageService.setLoginData(updatedData);
                         this.clearTokenCache();
 
                         // Retry original request with new token
                         if (originalRequest.headers) {
-                            originalRequest.headers.Authorization = `Bearer ${refreshResponse.data.data.access_token}`;
+                            originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
                         }
 
                         return this.axiosClient.request(originalRequest);
