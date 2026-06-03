@@ -6,18 +6,19 @@ Before running the application, you need to create a `.env.local` file in the ro
 
 ```env
 # Backend API Configuration
-NEXT_PUBLIC_BASE_URL=http://localhost:8080
-NEXT_PUBLIC_PREFIX_API=
+NEXT_PUBLIC_BASE_URL=http://localhost:3001
+NEXT_PUBLIC_AUTH_SERVICE_URL=http://localhost:8001
 
 # OAuth2 Configuration
-NEXT_PUBLIC_OAUTH_CLIENT_ID=ecommerce-app
+NEXT_PUBLIC_OAUTH_CLIENT_ID=<client_id_đăng_ký_với_auth_service>
 ```
 
 **Important Notes:**
-- `NEXT_PUBLIC_BASE_URL` must point to your backend server (not the Next.js frontend)
-- The backend server typically runs on port `8080` (check your backend `application.properties`)
-- The frontend Next.js server runs on port `3000` by default
-- If `NEXT_PUBLIC_BASE_URL` is not set or points to the wrong server, OAuth login will fail with 404 errors
+- `NEXT_PUBLIC_BASE_URL` phải trỏ đến **Auth Service Frontend** (ví dụ port `3001`).
+- `NEXT_PUBLIC_AUTH_SERVICE_URL` phải trỏ đến **Ecommerce Backend Server** (thường là port `8001`).
+- `NEXT_PUBLIC_OAUTH_CLIENT_ID` phải là Client ID đã được đăng ký hợp lệ với `Auth_Service`.
+- Port của các ứng dụng Frontend (như `3000` hoặc `3001`) phụ thuộc vào **thứ tự chạy dự án**. Ví dụ: Nếu chạy Ecommerce Frontend trước `Auth_Dev_Portal`, Ecommerce sẽ nhận port `3000` (và Auth_Dev_Portal là `3001`). Hãy kiểm tra port thực tế để cập nhật lại các callback URL. Tốt nhất là chạy Ecommerce trước để tránh xung đột port.
+- Đảm bảo các URL cấu hình trỏ đúng server để tránh lỗi API và quá trình OAuth login.
 
 ## Getting Started
 
